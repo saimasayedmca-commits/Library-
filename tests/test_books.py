@@ -9,6 +9,7 @@ from database.models import Category, Course
 from services.book_service import (
     add_copies_to_title,
     create_book_title_with_copies,
+    delete_book_title,
     lookup_copy_by_barcode,
     search_books,
 )
@@ -55,5 +56,21 @@ def test_puc_book_all_courses_and_duplicate_barcode_rejection(isolated_env):
     # Duplicate barcode must be rejected
     with pytest.raises(ValueError, match="already assigned"):
         add_copies_to_title(admin, bt.id, count=1, explicit_barcode="BK-PUC-001")
-
     assert len(search_books(query="Halliday")) == 1
+
+
+def test_delete_book_title(isolated_env):
+    admin = isolated_env["admin"]
+    with session_scope() as s:
+        cat_id = s.scalar(select(Category.id).limit(1))
+
+    bt, copies = create_book_title_with_copies(
+        admin,
+        title="Book Scheduled for Deletion",
+        author_name="Test Author",
+        category_id=cat_id,
+        num_copies=1,
+    )
+
+    assert delete_book_title(admin, bt.id) == "Book Scheduled for Deletion"
+    assert not any(book.id == bt.id for book in search_books(query="Book Scheduled for Deletion"))

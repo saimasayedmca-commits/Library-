@@ -6,7 +6,7 @@ cross-course access policies, multi-copy management, and Excel import/export.
 from __future__ import annotations
 
 from datetime import date
-from tkinter import filedialog
+from tkinter import filedialog, messagebox
 from typing import Dict, List, Optional
 
 import customtkinter as ctk
@@ -14,6 +14,7 @@ import customtkinter as ctk
 from services.book_service import (
     add_copies_to_title,
     create_book_title_with_copies,
+    delete_book_title,
     export_catalog_to_excel,
     get_book_title_detail,
     import_books_from_excel,
@@ -95,6 +96,8 @@ class BooksView(ctk.CTkFrame):
         self.copies_btn.pack(side="right", padx=4)
         self.edit_btn = ctk.CTkButton(flt_row, text="Edit Title", width=95, height=34, state="disabled", fg_color=theme.BLUE, text_color="#FFFFFF", command=self._edit_selected)
         self.edit_btn.pack(side="right", padx=4)
+        self.delete_btn = ctk.CTkButton(flt_row, text="Delete", width=75, height=34, state="disabled", fg_color=theme.RED, text_color="#FFFFFF", command=self._delete_selected)
+        self.delete_btn.pack(side="right", padx=4)
 
         self.table = SortableTable(
             self,
@@ -159,6 +162,7 @@ class BooksView(ctk.CTkFrame):
         st = "normal" if tid else "disabled"
         self.edit_btn.configure(state=st)
         self.copies_btn.configure(state=st)
+        self.delete_btn.configure(state=st)
 
     def _scan_lookup(self) -> None:
         val = self.scan_ent.get().strip()
@@ -194,6 +198,28 @@ class BooksView(ctk.CTkFrame):
     def _manage_copies(self) -> None:
         if self.selected_title_id:
             self._open_copies_dialog(self.selected_title_id)
+
+    def _delete_selected(self) -> None:
+        if not self.selected_title_id:
+            return
+
+        selected = self.table.tree.selection()
+        title = self.table.tree.set(selected[0], "title") if selected else "this book"
+        if not messagebox.askyesno(
+            "Delete Book",
+            f"Delete '{title}' and all of its physical copies?\n\nThis cannot be undone.",
+            parent=self.winfo_toplevel(),
+        ):
+            return
+
+        try:
+            deleted_title = delete_book_title(self.user_session, self.selected_title_id)
+            self.selected_title_id = None
+            self._on_select(None)
+            self.refresh()
+            self.toast.show(f"Deleted '{deleted_title}'.", "success")
+        except Exception as exc:
+            self.toast.show(str(exc), "error")
 
     def _open_book_dialog(self, title_id: Optional[int], prefill_barcode: str = "") -> None:
         BookDialog(

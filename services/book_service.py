@@ -330,6 +330,28 @@ def update_book_title(
         return get_book_title_detail_in_session(session, bt.id)
 
 
+def delete_book_title(actor: Optional[UserSession], book_title_id: int) -> str:
+    """Delete a book title and its copies if no circulation history references its copies."""
+    with session_scope() as session:
+        bt = session.scalar(select(BookTitle).where(BookTitle.id == book_title_id))
+        if not bt:
+            raise ValueError("Book title not found.")
+
+        issue_count = session.scalar(
+            select(func.count(IssueTransaction.id))
+            .select_from(IssueTransaction)
+            .join(BookCopy, IssueTransaction.book_copy_id == BookCopy.id)
+            .where(BookCopy.book_title_id == book_title_id)
+        ) or 0
+        if issue_count:
+            raise ValueError("This title cannot be deleted because one or more copies have circulation history.")
+
+        title = bt.title
+        log_audit(session, actor, "BOOK_TITLE_DELETED", "BookTitle", bt.id, {"title": title})
+        session.delete(bt)
+        return title
+
+
 def update_copy_status_or_barcode(
     actor: Optional[UserSession],
     copy_id: int,
