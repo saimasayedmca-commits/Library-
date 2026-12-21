@@ -47,6 +47,8 @@ class BooksView(ctk.CTkFrame):
         hdr.grid(row=0, column=0, sticky="ew", pady=(0, 12))
         ctk.CTkButton(hdr.actions_frame, text="Import Excel", height=36, fg_color=theme.BG_SURFACE, border_width=1, border_color=theme.BORDER_STRONG, text_color=theme.TEXT_PRIMARY, hover_color=theme.BG_SUBTLE, command=self._import_excel).pack(side="left", padx=4)
         ctk.CTkButton(hdr.actions_frame, text="Export Excel", height=36, fg_color=theme.BG_SURFACE, border_width=1, border_color=theme.BORDER_STRONG, text_color=theme.TEXT_PRIMARY, hover_color=theme.BG_SUBTLE, command=self._export_excel).pack(side="left", padx=4)
+        self.header_delete_btn = ctk.CTkButton(hdr.actions_frame, text="Delete", height=36, width=78, state="disabled", fg_color=theme.RED, hover_color="#B91C1C", text_color="#FFFFFF", command=self._delete_selected)
+        self.header_delete_btn.pack(side="left", padx=4)
         ctk.CTkButton(hdr.actions_frame, text="+ Add New Book", height=36, fg_color=theme.PRIMARY, hover_color=theme.PRIMARY_HOVER, text_color="#FFFFFF", font=theme.font(13, "bold"), command=lambda: self._open_book_dialog(None)).pack(side="left", padx=(6, 0))
 
         # Barcode Scanner & Filters Card
@@ -163,6 +165,7 @@ class BooksView(ctk.CTkFrame):
         self.edit_btn.configure(state=st)
         self.copies_btn.configure(state=st)
         self.delete_btn.configure(state=st)
+        self.header_delete_btn.configure(state=st)
 
     def _scan_lookup(self) -> None:
         val = self.scan_ent.get().strip()
